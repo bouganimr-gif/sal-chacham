@@ -7,7 +7,7 @@ on:
   workflow_dispatch: {}     # "Run workflow" button for a manual run
   push:
     branches: [main]
-    paths: ["site/**", "pipeline/**", ".github/workflows/**"]
+    paths-ignore: ["pipeline/geocode_cache.json"]   # the bot's own location updates
 
 permissions:
   contents: write   # to save the updated store-location file
