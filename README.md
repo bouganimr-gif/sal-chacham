@@ -1,5 +1,10 @@
 # השוואת מחירי סופר – גרסה ראשונה (MVP)
 
+**האתר:** https://bouganimr-gif.github.io/sal-chacham/
+
+המחירים מתעדכנים אוטומטית כל בוקר (בערך 6:30–7:30) דרך GitHub Actions
+(`.github/workflows/daily.yml`). להרצה ידנית: לשונית **Actions** ← "עדכון יומי ופרסום" ← **Run workflow**.
+
 ## מה יש בתיקייה
 
 | תיקייה | מה זה |
