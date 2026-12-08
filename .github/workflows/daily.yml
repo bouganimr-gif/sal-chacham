@@ -1,0 +1,70 @@
+# Every morning: download the chains' price files, build the data, publish the site.
+name: עדכון יומי ופרסום
+
+on:
+  schedule:
+    - cron: "30 4 * * *"   # 04:30 UTC = 06:30/07:30 in Israel (winter/summer)
+  workflow_dispatch: {}     # "Run workflow" button for a manual run
+  push:
+    branches: [main]
+    paths: ["site/**", "pipeline/**", ".github/workflows/**"]
+
+permissions:
+  contents: write   # to save the updated store-location file
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    env:
+      TZ: Asia/Jerusalem    # promotions' start/end times are Israeli time
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: הורדה וסידור של המחירים
+        run: python pipeline/build.py --out site/data
+
+      - name: בדיקה שיש מספיק נתונים
+        run: |
+          python - <<'EOF'
+          import json, sys
+          stores = json.load(open("site/data/stores.json", encoding="utf-8"))
+          print(f"{len(stores)} stores")
+          if len(stores) < 40:
+              sys.exit("Too few stores - not publishing, the site keeps yesterday's data.")
+          EOF
+
+      - name: שמירת מיקומי סניפים חדשים
+        run: |
+          if ! git diff --quiet pipeline/geocode_cache.json; then
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git add pipeline/geocode_cache.json
+            git commit -m "Update store locations"
+            git push
+          fi
+
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: site
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4

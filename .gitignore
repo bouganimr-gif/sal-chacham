@@ -1,0 +1,10 @@
+# Built every day by the workflow - not stored in the code history
+site/data/
+
+# Raw downloads and exploration output from stage 1
+data/
+
+# Local tools
+.claude/
+__pycache__/
+*.pyc

@@ -1,0 +1,165 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#1f6f4a">
+<title>סל חכם – השוואת מחירי סופר</title>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
+      integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="">
+<link rel="stylesheet" href="app.css">
+</head>
+<body>
+<header class="top">
+  <h1>סל חכם</h1>
+  <p class="sub" id="dataInfo">משווים מחירים בשופרסל, רמי לוי וטיב טעם</p>
+</header>
+
+<main>
+  <!-- ===== tab: shopping list ===== -->
+  <div id="view-list" class="view">
+    <section class="search" aria-label="הוספת מוצר">
+      <label for="q" class="visually-hidden">חיפוש מוצר</label>
+      <div class="search-box">
+        <svg aria-hidden="true" viewBox="0 0 24 24" class="icon"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg>
+        <input id="q" type="search" inputmode="search" enterkeyhint="search"
+               placeholder="מה לקנות? שם מוצר או ברקוד" autocomplete="off">
+        <button id="clearQ" class="icon-btn" type="button" aria-label="ניקוי החיפוש" hidden>✕</button>
+      </div>
+      <div id="hint" class="hint" aria-live="polite"></div>
+      <ul id="hits" class="hits" role="listbox" hidden></ul>
+    </section>
+
+    <section class="list" aria-labelledby="listTitle">
+      <div class="list-head">
+        <h2 id="listTitle">רשימת הקניות</h2>
+        <span id="count" class="count"></span>
+      </div>
+      <ul id="basket" class="basket"></ul>
+      <div id="empty" class="empty">
+        <p><strong>הרשימה ריקה.</strong></p>
+        <p>חפשי מוצר בתיבה למעלה והוסיפי אותו לרשימה. הרשימה נשמרת בטלפון, גם אחרי שסוגרים את הדף.</p>
+      </div>
+      <button id="clearAll" class="text-btn danger" type="button" hidden>ניקוי כל הרשימה</button>
+    </section>
+  </div>
+
+  <!-- ===== tab: results ===== -->
+  <div id="view-results" class="view" hidden>
+    <div class="list-head">
+      <h2>כמה תעלה הרשימה?</h2>
+      <span id="resCount" class="count"></span>
+    </div>
+    <p id="resNote" class="hint"></p>
+    <div id="resStatus" class="empty" hidden></div>
+    <section id="splitBox" class="split-box" hidden></section>
+    <ol id="results" class="results"></ol>
+    <p class="fineprint">
+      המחירים לפי הקבצים שהרשתות מפרסמות לפי חוק. נכללים רק מבצעים לכל הלקוחות
+      (בלי מועדון וקופונים). מבצע כמו "3 ב-15" נספר רק על 3 יחידות של אותו מוצר.
+    </p>
+  </div>
+
+  <!-- ===== tab: settings ===== -->
+  <div id="view-settings" class="view" hidden>
+    <h2 class="page-title">הגדרות נסיעה</h2>
+    <form id="settingsForm" class="settings" novalidate>
+      <label class="switch-row">
+        <input id="byCar" type="checkbox" checked>
+        <span>
+          <strong>אני נוסעת לסופר ברכב</strong>
+          <small>כבוי = הולכים ברגל או בתחבורה ציבורית, בלי עלות נסיעה בחישוב.</small>
+        </span>
+      </label>
+
+      <div class="field">
+        <label for="kmPerL">צריכת דלק של הרכב</label>
+        <div class="unit-input">
+          <input id="kmPerL" type="number" inputmode="decimal" min="3" max="40" step="0.5">
+          <span>ק"מ לליטר</span>
+        </div>
+        <small>בעיר רכב פרטי ממוצע עושה בערך 10–14 ק"מ לליטר. אפשר למצוא את הנתון בתצוגת המחשב של הרכב.</small>
+      </div>
+
+      <div class="field">
+        <label for="fuelPrice">מחיר ליטר דלק</label>
+        <div class="unit-input">
+          <input id="fuelPrice" type="number" inputmode="decimal" min="3" max="15" step="0.01">
+          <span>₪ לליטר</span>
+        </div>
+        <small>מחיר הבנזין בישראל מתעדכן בתחילת כל חודש. כדאי לבדוק את המחיר בתחנה.</small>
+      </div>
+
+      <div class="example" id="travelExample" aria-live="polite"></div>
+      <p id="settingsError" class="error" role="alert" hidden></p>
+    </form>
+  </div>
+
+  <!-- ===== tab: map ===== -->
+  <div id="view-map" class="view" hidden>
+    <section class="where" aria-labelledby="whereTitle">
+      <h2 id="whereTitle">מאיפה יוצאים?</h2>
+      <div class="where-actions">
+        <button id="useGps" class="btn primary" type="button">
+          <svg aria-hidden="true" viewBox="0 0 24 24" class="icon light"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/><circle cx="12" cy="12" r="7"/></svg>
+          המיקום שלי
+        </button>
+        <form id="addrForm" class="addr" role="search">
+          <label for="addr" class="visually-hidden">כתובת</label>
+          <input id="addr" type="search" enterkeyhint="search" placeholder="או כתובת, למשל: דיזנגוף 50 תל אביב" autocomplete="street-address">
+          <button class="btn" type="submit">חיפוש</button>
+        </form>
+      </div>
+      <p id="whereStatus" class="hint" aria-live="polite">אפשר גם ללחוץ על נקודה במפה.</p>
+    </section>
+
+    <div id="map" class="map" aria-label="מפת סניפים"></div>
+    <div class="legend" aria-hidden="true">
+      <span><i class="dot shufersal"></i>שופרסל</span>
+      <span><i class="dot ramilevy"></i>רמי לוי</span>
+      <span><i class="dot tivtaam"></i>טיב טעם</span>
+      <span><i class="dot home"></i>נקודת יציאה</span>
+    </div>
+
+    <section aria-labelledby="nearTitle">
+      <div class="list-head">
+        <h2 id="nearTitle">הסניפים הקרובים</h2>
+        <span id="nearCount" class="count"></span>
+      </div>
+      <ol id="nearList" class="near"></ol>
+      <div id="nearEmpty" class="empty">
+        <p><strong>עוד לא בחרנו נקודת יציאה.</strong></p>
+        <p>לחצי על "המיקום שלי", כתבי כתובת, או לחצי על המפה.</p>
+      </div>
+    </section>
+  </div>
+</main>
+
+<nav class="tabs" aria-label="מסכים">
+  <button type="button" data-view="list" class="tab active" aria-current="page">
+    <svg aria-hidden="true" viewBox="0 0 24 24" class="icon"><path d="M8 6h12M8 12h12M8 18h12"/><circle cx="4" cy="6" r="1"/><circle cx="4" cy="12" r="1"/><circle cx="4" cy="18" r="1"/></svg>
+    <span>רשימה</span>
+  </button>
+  <button type="button" data-view="results" class="tab">
+    <svg aria-hidden="true" viewBox="0 0 24 24" class="icon"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>
+    <span>השוואה</span>
+  </button>
+  <button type="button" data-view="map" class="tab">
+    <svg aria-hidden="true" viewBox="0 0 24 24" class="icon"><path d="M12 21s-7-6.2-7-11.5A7 7 0 0 1 19 9.5C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/></svg>
+    <span>סניפים</span>
+  </button>
+  <button type="button" data-view="settings" class="tab">
+    <svg aria-hidden="true" viewBox="0 0 24 24" class="icon"><path d="M5 17h14M6 17l1.5-5h9L18 17"/><circle cx="8" cy="18" r="1.6"/><circle cx="16" cy="18" r="1.6"/><path d="M9 12l1-3h4l1 3"/></svg>
+    <span>הגדרות</span>
+  </button>
+</nav>
+
+<div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"
+        integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
+<script src="app.js"></script>
+<script src="map.js"></script>
+<script src="settings.js"></script>
+<script src="results.js"></script>
+</body>
+</html>

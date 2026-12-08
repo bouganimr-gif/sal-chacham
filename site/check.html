@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>בדיקת נתונים – שלב 2</title>
+<style>
+  :root { --bg:#f7f7f5; --card:#fff; --ink:#1d1d1b; --muted:#6b6b66; --line:#e4e4df; --accent:#1f7a4d; --deal:#b3261e; }
+  * { box-sizing:border-box; }
+  body { margin:0; font-family:system-ui,"Segoe UI",Arial,sans-serif; background:var(--bg); color:var(--ink); }
+  main { max-width:760px; margin:0 auto; padding:16px; }
+  h1 { font-size:1.3rem; margin:8px 0 4px; }
+  .meta { color:var(--muted); font-size:.85rem; margin-bottom:12px; }
+  input { width:100%; font-size:1.05rem; padding:12px 14px; border:1px solid var(--line); border-radius:10px; }
+  ul.hits { list-style:none; padding:0; margin:8px 0; background:var(--card); border:1px solid var(--line); border-radius:10px; }
+  ul.hits li { padding:10px 14px; border-bottom:1px solid var(--line); cursor:pointer; }
+  ul.hits li:last-child { border-bottom:0; }
+  ul.hits li:hover { background:#f0f4f1; }
+  .code { color:var(--muted); font-size:.8rem; font-variant-numeric:tabular-nums; }
+  section.card { background:var(--card); border:1px solid var(--line); border-radius:12px; padding:14px; margin-top:12px; }
+  table { width:100%; border-collapse:collapse; font-size:.92rem; }
+  th, td { text-align:right; padding:7px 6px; border-bottom:1px solid var(--line); vertical-align:top; }
+  th { color:var(--muted); font-weight:600; }
+  td.num { font-variant-numeric:tabular-nums; white-space:nowrap; }
+  .deal { color:var(--deal); font-size:.85rem; }
+  .best { color:var(--accent); font-weight:700; }
+  .status { color:var(--muted); padding:10px 0; }
+</style>
+</head>
+<body>
+<main>
+  <h1>בדיקת הנתונים: מחיר מוצר בכל הסניפים</h1>
+  <div class="meta" id="meta">טוען נתונים…</div>
+  <input id="q" placeholder="הקלידי שם מוצר (למשל: במבה) או ברקוד" autocomplete="off" disabled>
+  <ul class="hits" id="hits" hidden></ul>
+  <div id="result"></div>
+</main>
+<script>
+const $ = (id) => document.getElementById(id);
+let products = {}, stores = [], storeCache = {};
+
+async function getJSON(url) {
+  const r = await fetch(url);
+  if (!r.ok) throw new Error(url + " " + r.status);
+  return r.json();
+}
+
+async function init() {
+  const [meta, p, s] = await Promise.all([getJSON("data/meta.json"), getJSON("data/products.json"), getJSON("data/stores.json")]);
+  products = Object.fromEntries(Object.entries(p).map(([c, v]) => [c, Array.isArray(v) ? v[0] : v])); stores = s;
+  $("meta").textContent = `עודכן: ${meta.built} · ${stores.length} סניפים · ${Object.keys(products).length.toLocaleString("he-IL")} מוצרים`;
+  $("q").disabled = false; $("q").focus();
+}
+
+function search(text) {
+  const t = text.trim();
+  if (t.length < 2) return [];
+  if (/^\d{7,}$/.test(t)) {
+    const code = t.replace(/^0+/, "");
+    return products[code] ? [[code, products[code]]] : [];
+  }
+  const words = t.split(/\s+/);
+  const out = [];
+  for (const [code, name] of Object.entries(products)) {
+    if (words.every((w) => name.includes(w))) { out.push([code, name]); if (out.length >= 30) break; }
+  }
+  return out;
+}
+
+$("q").addEventListener("input", () => {
+  const hits = search($("q").value);
+  const ul = $("hits");
+  ul.innerHTML = "";
+  ul.hidden = hits.length === 0;
+  for (const [code, name] of hits) {
+    const li = document.createElement("li");
+    li.innerHTML = `<div></div><div class="code"></div>`;
+    li.children[0].textContent = name;
+    li.children[1].textContent = "ברקוד " + code;
+    li.onclick = () => { ul.hidden = true; showProduct(code); };
+    ul.appendChild(li);
+  }
+});
+
+async function loadStore(id) {
+  if (!storeCache[id]) storeCache[id] = getJSON(`data/s/${id}.json`);
+  return storeCache[id];
+}
+
+async function showProduct(code) {
+  const box = $("result");
+  box.innerHTML = `<div class="status">בודק בכל הסניפים…</div>`;
+  const rows = [];
+  await Promise.all(stores.map(async (s) => {
+    const d = await loadStore(s.id);
+    const price = d.p[code];
+    if (price === undefined) return;
+    const deal = d.d[code];
+    const unitDeal = deal ? deal[1] / deal[0] : null;
+    rows.push({ s, price, deal, best: unitDeal ?? price });
+  }));
+  rows.sort((a, b) => a.best - b.best);
+  const min = rows.length ? rows[0].best : 0;
+  const esc = (x) => String(x).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+  box.innerHTML = `<section class="card">
+    <strong>${esc(products[code])}</strong> <span class="code">ברקוד ${code}</span>
+    <div class="meta">נמצא ב-${rows.length} מתוך ${stores.length} סניפים. מבצעים: רק פתוחים לכולם (בלי מועדון וקופונים).</div>
+    <table><thead><tr><th>רשת</th><th>סניף</th><th>מחיר רגיל</th><th>מבצע</th></tr></thead><tbody>
+    ${rows.map((r) => `<tr>
+      <td>${esc(r.s.chainName)}</td>
+      <td>${esc(r.s.name)}<div class="code">${esc(r.s.address)}, ${esc(r.s.city)}</div></td>
+      <td class="num ${!r.deal && r.best === min ? "best" : ""}">${r.price.toFixed(2)} ₪</td>
+      <td class="deal">${r.deal ? `<span class="${r.best === min ? "best" : ""}">${r.deal[0]} ב-${r.deal[1].toFixed(2)} ₪</span><div>${esc(r.deal[2])}</div><div class="code">עד ${esc(r.deal[3])}</div>` : ""}</td>
+    </tr>`).join("")}
+    </tbody></table></section>`;
+}
+
+init().catch((e) => { $("meta").textContent = "שגיאה בטעינת הנתונים: " + e.message; });
+</script>
+</body>
+</html>
