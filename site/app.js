@@ -101,7 +101,7 @@ function loadProducts() {
         products.set(code, { name, stores, maker, photo, norm: normalize(name) });
       }
       render(); // the list can now show photos and makers
-      if (meta) $("dataInfo").textContent = `שופרסל · רמי לוי · טיב טעם · מחירים מ-${formatDate(meta.built)}`;
+      if (meta) $("dataInfo").textContent = `שופרסל · רמי לוי · טיב טעם · אושר עד · מחירים מ-${formatDate(meta.built)}`;
     });
   }
   return loading;

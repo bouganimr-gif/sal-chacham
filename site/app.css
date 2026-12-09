@@ -12,6 +12,7 @@
   --c-shufersal: #d0312d;
   --c-ramilevy: #2459c9;
   --c-tivtaam: #8a3fb8;
+  --c-osherad: #d98a00;
 }
 
 * { box-sizing: border-box; }
@@ -162,6 +163,7 @@ main { padding-bottom: calc(90px + env(safe-area-inset-bottom)); }
 .dot.shufersal { background: var(--c-shufersal); }
 .dot.ramilevy { background: var(--c-ramilevy); }
 .dot.tivtaam { background: var(--c-tivtaam); }
+.dot.osherad { background: var(--c-osherad); }
 .dot.home { background: var(--ink); }
 
 .near { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
@@ -179,6 +181,7 @@ main { padding-bottom: calc(90px + env(safe-area-inset-bottom)); }
 .chain-tag.shufersal { background: var(--c-shufersal); }
 .chain-tag.ramilevy { background: var(--c-ramilevy); }
 .chain-tag.tivtaam { background: var(--c-tivtaam); }
+.chain-tag.osherad { background: var(--c-osherad); }
 .leaflet-popup-content { font-family: inherit; direction: rtl; text-align: right; }
 
 /* settings screen */
@@ -271,3 +274,13 @@ main { padding-bottom: calc(90px + env(safe-area-inset-bottom)); }
   box-shadow: 0 8px 24px rgba(0,0,0,.2); z-index: 1100;
 }
 .toast button { border: 0; background: none; color: #9fe0bd; font-weight: 700; cursor: pointer; min-height: 32px; }
+
+/* substitute suggestion under a missing product */
+.res-body .sub { margin-top: 4px; font-size: .8rem; color: #6b4e00; background: #fff6dd; border-radius: 6px; padding: 4px 6px; font-weight: normal; }
+.res-body .sub span { color: var(--muted); }
+
+/* how do you get to the store */
+.modes { border: 1px solid var(--line); border-radius: var(--radius); background: var(--card); padding: 6px 14px 10px; margin: 0; display: grid; gap: 2px; }
+.modes legend { font-weight: 700; padding: 0 4px; }
+.modes .switch-row { padding: 8px 0; border: 0; background: none; cursor: pointer; }
+.modes .switch-row + .switch-row { border-top: 1px solid var(--line); }

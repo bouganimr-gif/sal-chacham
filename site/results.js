@@ -68,7 +68,7 @@ function bestSplit(rows, items) {
       }
       if (!toA.length || !toB.length) continue; // not really a split
       const routeKm = app.roadKm(app.home, A.store) + app.roadKm(A.store, B.store) + app.roadKm(B.store, app.home);
-      const travel = app.settings.byCar ? (routeKm / app.settings.kmPerL) * app.settings.fuelPrice : 0;
+      const travel = routeKm * app.costPerKm();
       const cand = { A, B, toA, toB, missing, goods, saved, routeKm, travel, real: goods + travel };
       if (!best || cand.missing.length < best.missing.length ||
           (cand.missing.length === best.missing.length && cand.real < best.real)) best = cand;
@@ -138,6 +138,15 @@ function renderSplit(rows, items) {
   app.lastSplit = split;
 }
 
+const subsCount = (r) => r.missing.filter((m) => m.sub).length;
+
+// "Instead: 1 × white cheese 500 g + 1 × white cheese 250 g = 750 g, 17.57 ₪ (not in the total)"
+function subHtml(m) {
+  if (!m.sub) return "";
+  const parts = m.sub.parts.map((p) => `${p.count} × ${esc(p.name)}`).join(" + ");
+  return `<div class="sub">💡 אפשר במקום: ${parts} (ביחד ${esc(m.sub.sizeText)}${m.qty > 1 ? ` × ${m.qty}` : ""}) – ${fmt(m.sub.cost)} ₪. <span>לא נכלל בסכום.</span></div>`;
+}
+
 function showStatus(html) {
   $("splitBox").hidden = true;
   $("results").innerHTML = "";
@@ -170,11 +179,15 @@ async function renderResults() {
   }
 
   showStatus("<p>מחשבת…</p>");
+  await loadProducts(); // product names are needed for substitute suggestions
+  if (my !== runId) return;
   const rows = [];
   await Promise.all(near.map(async ({ store, km }) => {
     try {
       const data = await loadStoreData(store.id);
       const b = basketPrice(data, items);
+      // Suggestions only: a substitute does not change the total or the ranking.
+      for (const m of b.missing) m.sub = findSubstitute(data, m);
       const travel = app.travelCost(km);
       rows.push({ store, km, data, ...b, travel, real: b.total + travel });
     } catch { /* a store file that failed to load is skipped */ }
@@ -191,8 +204,8 @@ async function renderResults() {
   const s = app.settings;
   $("resNote").textContent = `נקודת יציאה: ${app.home.label}. סה"כ ${units} יחידות ברשימה. ` +
     (s.byCar
-      ? `המחיר האמיתי = סל + נסיעה הלוך וחזור (${s.kmPerL} ק"מ לליטר, ${fmt(s.fuelPrice)} ₪ לליטר).`
-      : "בלי רכב: ההשוואה לפי מחיר הסל בלבד.");
+      ? `המחיר האמיתי = סל + נסיעה הלוך וחזור (${app.travelText()}).`
+      : "בלי עלות נסיעה: ההשוואה לפי מחיר הסל בלבד.");
 
   renderSplit(rows, items);
   const cheapestFull = rows.find((r) => !r.missing.length);
@@ -211,7 +224,7 @@ async function renderResults() {
         <span class="txt">
           <span class="name"><span class="chain-tag ${r.store.chain}">${esc(r.store.chainName)}</span>${esc(r.store.name)}</span>
           <span class="addr-line">${esc(r.store.address)} · ${r.km.toFixed(1)} ק"מ</span>
-          ${r.missing.length ? `<span class="warn">${r.missing.length === 1 ? "חסר מוצר אחד – המחיר בלעדיו" : `חסרים ${r.missing.length} מוצרים – המחיר בלעדיהם`}</span>` : ""}
+          ${r.missing.length ? `<span class="warn">${r.missing.length === 1 ? "חסר מוצר אחד – המחיר בלעדיו" : `חסרים ${r.missing.length} מוצרים – המחיר בלעדיהם`}${subsCount(r) ? ` · ${subsCount(r) === 1 ? "יש הצעה לתחליף" : `יש ${subsCount(r)} הצעות לתחליף`}` : ""}</span>` : ""}
           ${r === cheapestFull ? `<span class="good">${s.byCar ? "הכי משתלם, כולל נסיעה" : "הסל הכי זול"}</span>` : ""}
           ${diff > 0.005 ? `<span class="more">+${fmt(diff)} ₪ לעומת המשתלם</span>` : ""}
         </span>
@@ -226,7 +239,7 @@ async function renderResults() {
               <td class="num">${l.qty} × ${fmt(l.regular)}</td>
               <td class="num">${fmt(l.cost)}${l.saved > 0.005 ? `<div class="deal">−${fmt(l.saved)}</div>` : ""}</td>
             </tr>`).join("")}
-            ${r.missing.map((m) => `<tr class="missing"><td>${esc(m.name)}</td><td class="num">${m.qty}</td><td>לא נמכר בסניף</td></tr>`).join("")}
+            ${r.missing.map((m) => `<tr class="missing"><td>${esc(m.name)}${subHtml(m)}</td><td class="num">${m.qty}</td><td>לא במחירון של הסניף</td></tr>`).join("")}
             ${s.byCar ? `<tr class="travel"><td>נסיעה הלוך וחזור</td><td class="num">${(2 * r.km).toFixed(1)} ק"מ</td><td class="num">${fmt(r.travel)}</td></tr>` : ""}
           </tbody>
         </table>

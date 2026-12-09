@@ -12,7 +12,7 @@
 <body>
 <header class="top">
   <h1>סל חכם</h1>
-  <p class="sub" id="dataInfo">משווים מחירים בשופרסל, רמי לוי וטיב טעם</p>
+  <p class="sub" id="dataInfo">משווים מחירים בשופרסל, רמי לוי, טיב טעם ואושר עד</p>
 </header>
 
 <main>
@@ -65,15 +65,23 @@
   <div id="view-settings" class="view" hidden>
     <h2 class="page-title">הגדרות נסיעה</h2>
     <form id="settingsForm" class="settings" novalidate>
-      <label class="switch-row">
-        <input id="byCar" type="checkbox" checked>
-        <span>
-          <strong>אני נוסעת לסופר ברכב</strong>
-          <small>כבוי = הולכים ברגל או בתחבורה ציבורית, בלי עלות נסיעה בחישוב.</small>
-        </span>
-      </label>
+      <fieldset class="modes">
+        <legend>איך מגיעים לסופר?</legend>
+        <label class="switch-row">
+          <input type="radio" name="mode" value="fuel">
+          <span><strong>⛽ רכב בנזין / סולר</strong><small>עלות הנסיעה לפי צריכת דלק ומחיר ליטר.</small></span>
+        </label>
+        <label class="switch-row">
+          <input type="radio" name="mode" value="ev">
+          <span><strong>🔌 רכב חשמלי</strong><small>עלות הנסיעה לפי צריכת חשמל ומחיר קוט"ש. אפשר לשים 0 אם הטעינה בחינם.</small></span>
+        </label>
+        <label class="switch-row">
+          <input type="radio" name="mode" value="none">
+          <span><strong>🚶 ברגל, אופניים או תחבורה ציבורית</strong><small>בלי עלות נסיעה בחישוב, רק מחיר הסל.</small></span>
+        </label>
+      </fieldset>
 
-      <div class="field">
+      <div class="field fuel-only">
         <label for="kmPerL">צריכת דלק של הרכב</label>
         <div class="unit-input">
           <input id="kmPerL" type="number" inputmode="decimal" min="3" max="40" step="0.5">
@@ -82,13 +90,31 @@
         <small>בעיר רכב פרטי ממוצע עושה בערך 10–14 ק"מ לליטר. אפשר למצוא את הנתון בתצוגת המחשב של הרכב.</small>
       </div>
 
-      <div class="field">
+      <div class="field fuel-only">
         <label for="fuelPrice">מחיר ליטר דלק</label>
         <div class="unit-input">
           <input id="fuelPrice" type="number" inputmode="decimal" min="3" max="15" step="0.01">
           <span>₪ לליטר</span>
         </div>
         <small>מחיר הבנזין בישראל מתעדכן בתחילת כל חודש. כדאי לבדוק את המחיר בתחנה.</small>
+      </div>
+
+      <div class="field ev-only">
+        <label for="kwhPer100">צריכת חשמל של הרכב</label>
+        <div class="unit-input">
+          <input id="kwhPer100" type="number" inputmode="decimal" min="5" max="40" step="0.5">
+          <span>קוט"ש ל-100 ק"מ</span>
+        </div>
+        <small>רוב הרכבים החשמליים צורכים בעיר בערך 13–20 קוט"ש ל-100 ק"מ. הנתון מופיע במסך של הרכב.</small>
+      </div>
+
+      <div class="field ev-only">
+        <label for="kwhPrice">מחיר קוט"ש</label>
+        <div class="unit-input">
+          <input id="kwhPrice" type="number" inputmode="decimal" min="0" max="4" step="0.01">
+          <span>₪ לקוט"ש</span>
+        </div>
+        <small>לפי החשבון שלך: טעינה בבית זולה בהרבה מעמדה ציבורית מהירה. הערך שמופיע הוא רק דוגמה.</small>
       </div>
 
       <div class="example" id="travelExample" aria-live="polite"></div>
@@ -119,6 +145,7 @@
       <span><i class="dot shufersal"></i>שופרסל</span>
       <span><i class="dot ramilevy"></i>רמי לוי</span>
       <span><i class="dot tivtaam"></i>טיב טעם</span>
+      <span><i class="dot osherad"></i>אושר עד</span>
       <span><i class="dot home"></i>נקודת יציאה</span>
     </div>
 
@@ -161,6 +188,7 @@
 <script src="app.js"></script>
 <script src="map.js"></script>
 <script src="settings.js"></script>
+<script src="substitutes.js"></script>
 <script src="results.js"></script>
 </body>
 </html>

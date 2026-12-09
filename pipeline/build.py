@@ -28,6 +28,7 @@ CHAINS = [
     {"key": "shufersal", "name": "שופרסל", "make": Shufersal},
     {"key": "ramilevy", "name": "רמי לוי", "make": lambda: Cerberus("RamiLevi")},
     {"key": "tivtaam", "name": "טיב טעם", "make": lambda: Cerberus("TivTaam")},
+    {"key": "osherad", "name": "אושר עד", "make": lambda: Cerberus("osherad")},
 ]
 
 

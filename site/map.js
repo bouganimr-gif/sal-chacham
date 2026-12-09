@@ -7,7 +7,7 @@ const NEAR_MAX_KM = 8;        // ignore stores farther than this (straight line)
 const ROAD_FACTOR = 1.3;      // straight line -> rough driving distance (decided in planning)
 const AREA_CENTER = [32.075, 34.795];
 const AREA_BOX = { latMin: 31.98, latMax: 32.16, lonMin: 34.73, lonMax: 34.87 };
-const CHAIN_COLOR = { shufersal: "#d0312d", ramilevy: "#2459c9", tivtaam: "#8a3fb8" };
+const CHAIN_COLOR = { shufersal: "#d0312d", ramilevy: "#2459c9", tivtaam: "#8a3fb8", osherad: "#d98a00" };
 
 // Shared with the next stages (prices, travel cost, ranking).
 window.app = window.app || {};
