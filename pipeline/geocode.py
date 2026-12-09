@@ -69,7 +69,8 @@ class Geocoder:
         clean = FIXES.get(address, address)
         clean = re.split(r"\sפינת\s|\sק\.", clean)[0]          # "X 130 פינת Y" -> "X 130"
         clean = re.sub(r"^(רח['.]?|רחוב)\s*", "", clean)        # "רח' דרויאנוב 5" -> "דרויאנוב 5"
-        for name in (city, "רמת גן", "חולון", "תל אביב", "בת ים", "גבעתיים", "ישראל"):
+        clean = re.sub(r"[,\s]*ישראל[,\s]*$", "", clean)          # "..., חולון, ישראל" (not "תפוצות ישראל 6")
+        for name in (city, "רמת גן", "חולון", "תל אביב", "בת ים", "גבעתיים"):
             clean = clean.replace(name, " ")
         clean = re.sub(r"[\"',]", " ", clean)
         clean = re.sub(r"\s+", " ", clean).strip()
