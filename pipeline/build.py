@@ -58,7 +58,7 @@ def main() -> None:
             area_stores = parse.stores(src.stores_file())
         except Exception as e:  # one broken chain must not stop the others
             print(f"!! {chain['name']}: cannot read stores: {e}")
-            report[chain["key"]] = {"ok": 0, "failed": "all"}
+            report[chain["key"]] = {"ok": 0, "failed": "all", "error": str(e)[:200]}
             continue
         # Produce-only outlets (fruit and vegetables are not compared yet).
         area_stores = [s for s in area_stores if not s["name"].startswith("תוצרת חקלאית")]
