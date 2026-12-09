@@ -75,6 +75,17 @@ main { max-width: 640px; margin: 0 auto; padding: 14px 14px calc(40px + env(safe
 }
 .hit.in-list .add { background: var(--brand-soft); color: var(--brand); font-size: 1rem; }
 
+/* small product photo, or an icon when there is no photo */
+.thumb {
+  flex: none; width: 44px; height: 44px; border-radius: 8px; overflow: hidden;
+  background: #f4f6f5; border: 1px solid var(--line);
+  display: grid; place-items: center; font-size: 1.45rem; line-height: 1;
+}
+.thumb img { width: 100%; height: 100%; object-fit: contain; background: #fff; }
+.item .thumb { width: 40px; height: 40px; font-size: 1.3rem; }
+.credit { color: var(--muted); font-size: .72rem; margin: 18px 2px 0; }
+.credit a { color: inherit; }
+
 /* list */
 .list-head { display: flex; align-items: baseline; justify-content: space-between; margin: 14px 2px 8px; }
 .list-head h2 { margin: 0; font-size: 1.1rem; }

@@ -35,6 +35,58 @@ function normalize(s) {
     .toLowerCase();
 }
 
+/* ---------- product photo, or an icon by product type ---------- */
+const PHOTO_BASE = "https://images.openfoodfacts.org/images/products/";
+const ICONS = [
+  [/חלב|יוגורט|גבינ|שמנת|קוטג|לבן|דני|מילקי|חמאה|מולר|אשל|גיל |ביו /, "🥛"],
+  [/שוקולד|ביסלי|במבה|חטיף|עוגי|ופל|סוכרי|ממתק|צ'יפס|ציפס|דובונ|מסטיק|קליק|בייגל|פריכי/, "🍫"],
+  [/קפה|נס |תה |ויסוצקי|חליטה/, "☕"],
+  [/מיץ|משקה|קולה|ספרייט|סודה|מים |מי |בירה|יין|ספרינג|פריגת|נביעות|שוופס|פאנטה/, "🥤"],
+  [/לחם|פיתה|לחמני|חלה|טורטיה|באגט|פרוס/, "🍞"],
+  [/עוף|בקר|בשר|נקניק|שניצל|כבד|הודו|קבב|המבורגר|פסטרמה/, "🍗"],
+  [/דג|טונה|סלמון|סרדינ|פורל|אמנון|הרינג/, "🐟"],
+  [/ביצ/, "🥚"],
+  [/פסטה|ספגטי|אטרי|פתיתים|אורז|קוסקוס|קמח|דגני|קורנפלקס|שיבולת|גרנולה/, "🌾"],
+  [/שמן|זית|טחינה|קטשופ|מיונז|רוטב|חומץ|תבלין|מלח|פלפל |פפריקה|כמון|סוכר|דבש|ריבה|ממרח/, "🫙"],
+  [/שימור|שימורי|תירס|אפונה|חומוס|שעועית|עדשים|מלפפון חמוץ|זיתים/, "🥫"],
+  [/גלידה|קפוא|קפואים|ארטיק/, "🍦"],
+  [/סבון|שמפו|מרכך|דאודורנט|משחת שיניים|מברשת|קרם|תחבוש|טמפונ|גילוח|מגבוני|חיתול|האגיס|פרסיל|אבקת כביסה|נוזל כביסה|כביסה/, "🧴"],
+  [/ניקוי|אקונומיקה|סנו|מסיר|מרסס|כלים|נייר טואלט|מגבות נייר|ניילון|שקיות|אלומיניום|ספוג/, "🧽"],
+  [/תינוק|סימילאק|מטרנה|נוטרילון/, "🍼"],
+  [/חתול|כלב|פריסקיז|ויסקס|פדיגרי/, "🐾"],
+  [/פרי|ירק|תפוח|בננ|עגבני|מלפפון|גזר|בצל|תפוז|אבוקדו/, "🥕"],
+];
+function iconFor(name) {
+  for (const [re, icon] of ICONS) if (re.test(name)) return icon;
+  return "🛒";
+}
+// A small square: the product's photo when the open database has one, otherwise an icon.
+function thumb(code, name) {
+  const box = document.createElement("span");
+  box.className = "thumb";
+  box.setAttribute("aria-hidden", "true");
+  const p = products && products.get(code);
+  const icon = document.createElement("span");
+  icon.textContent = iconFor(name);
+  box.appendChild(icon);
+  if (p && p.photo) {
+    // The photo sits in the box hidden, and replaces the icon only once it has loaded.
+    const img = new Image();
+    img.alt = "";
+    img.hidden = true;
+    img.referrerPolicy = "no-referrer";
+    img.onload = () => { icon.remove(); img.hidden = false; };
+    img.onerror = () => img.remove();
+    img.src = PHOTO_BASE + p.photo;
+    box.appendChild(img);
+  }
+  return box;
+}
+function makerOf(code) {
+  const p = products && products.get(code);
+  return p ? p.maker : "";
+}
+
 function loadProducts() {
   if (!loading) {
     loading = Promise.all([
@@ -43,9 +95,10 @@ function loadProducts() {
     ]).then(([raw, meta]) => {
       products = new Map();
       for (const [code, v] of Object.entries(raw)) {
-        const [name, stores] = Array.isArray(v) ? v : [v, 0];
-        products.set(code, { name, stores, norm: normalize(name) });
+        const [name, stores, maker = "", photo = ""] = Array.isArray(v) ? v : [v, 0];
+        products.set(code, { name, stores, maker, photo, norm: normalize(name) });
       }
+      render(); // the list can now show photos and makers
       if (meta) $("dataInfo").textContent = `שופרסל · רמי לוי · טיב טעם · מחירים מ-${formatDate(meta.built)}`;
     });
   }
@@ -132,7 +185,9 @@ async function runSearch() {
     btn.className = "hit" + (inList.has(code) ? " in-list" : "");
     btn.innerHTML = `<span class="txt"><span class="name"></span><span class="meta"></span></span><span class="add" aria-hidden="true"></span>`;
     btn.querySelector(".name").textContent = p.name;
-    btn.querySelector(".meta").textContent = `ברקוד ${code} · נמכר ב-${p.stores} סניפים`;
+    btn.querySelector(".meta").textContent =
+      (p.maker ? `${p.maker} · ` : "") + `נמכר ב-${p.stores} סניפים`;
+    btn.prepend(thumb(code, p.name));
     btn.querySelector(".add").textContent = inList.has(code) ? "✓" : "+";
     btn.setAttribute("aria-label", `הוספת ${p.name} לרשימה`);
     btn.addEventListener("click", () => addItem(code, p.name));
@@ -201,7 +256,9 @@ function render() {
       </span>
       <button type="button" class="remove" aria-label="הסרה מהרשימה">✕</button>`;
     li.querySelector(".name").textContent = item.name;
-    li.querySelector(".code").textContent = item.code;
+    const maker = makerOf(item.code);
+    li.querySelector(".code").textContent = maker || item.code;
+    li.prepend(thumb(item.code, item.name));
     li.querySelector("output").textContent = item.qty;
     li.querySelectorAll(".qty button").forEach((b) =>
       b.addEventListener("click", () => changeQty(item.code, +b.dataset.d)));

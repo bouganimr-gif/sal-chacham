@@ -108,8 +108,24 @@ def stores(raw: bytes) -> list[dict]:
     return out
 
 
-def prices(raw: bytes) -> dict[str, tuple[str, float]]:
-    """barcode -> (name, price). Only real barcodes (ItemType 1), not chain-internal codes."""
+_MAKER_UNKNOWN = {"", "---", "לא ידוע", "לא מוגדר", "כללי", "ללא", "unknown", "כללי.", "0"}
+_MAKER_NOISE = re.compile(
+    r'בע"מ|בע״מ|בעמ|\(\d{4}\)|\d{4}|תעשיות מזון|תעשיות|מוצרי מזון|שיווק והפצה|שיווק|יבוא|אגש"ח|אגשח|גרופ|ישראל מזון|ישראל$'
+)
+
+
+def clean_maker(s: str) -> str:
+    """'אסם תעשיות מזון בע"מ' -> 'אסם'. Empty string if unknown."""
+    s = (s or "").replace("\\", "").strip()
+    if s.lower() in _MAKER_UNKNOWN:
+        return ""
+    s = _MAKER_NOISE.sub(" ", s)
+    s = re.sub(r"[\s.,\-–]+$|^[\s.,\-–]+", "", re.sub(r"\s+", " ", s))
+    return s if len(s) >= 2 and s.lower() not in _MAKER_UNKNOWN else ""
+
+
+def prices(raw: bytes) -> dict[str, tuple[str, float, str]]:
+    """barcode -> (name, price, maker). Only real barcodes (ItemType 1), not chain-internal codes."""
     out = {}
     for it in to_xml(raw).iter():
         if it.tag.lower() != "item":
@@ -122,7 +138,11 @@ def prices(raw: bytes) -> dict[str, tuple[str, float]]:
         # differently (per kg / per unit), so comparing them would mislead. Left out of the MVP.
         if _child(it, "bIsWeighted") == "1" or GENERIC_CODE.match(code):
             continue
-        out[code] = (_child(it, "ItemName"), price)
+        out[code] = (
+            _child(it, "ItemName"),
+            price,
+            clean_maker(_child(it, "ManufacturerName", "ManufactureName")),
+        )
     return out
 
 

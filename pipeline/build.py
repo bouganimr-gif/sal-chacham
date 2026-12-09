@@ -4,7 +4,7 @@ Usage: python pipeline/build.py [--out site/data] [--limit N]
 
 Writes:
   <out>/stores.json      all area stores: chain, name, address, city, lat, lon
-  <out>/products.json    barcode -> [name, number of stores selling it] (for search)
+  <out>/products.json    barcode -> [name, number of stores selling it, maker, photo path] (for search)
   <out>/s/<store>.json   one file per store: {"p": {barcode: price}, "d": {barcode: [min_qty, total, text, end]}}
   <out>/meta.json        when the data was built, and how many stores worked
 """
@@ -17,6 +17,7 @@ from datetime import datetime
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).parent))
+import images  # noqa: E402
 import parse  # noqa: E402
 from geocode import Geocoder  # noqa: E402
 from sources import Cerberus, Shufersal  # noqa: E402
@@ -45,7 +46,7 @@ def main() -> None:
 
     now = datetime.now()
     geo = Geocoder(ROOT / "pipeline" / "geocode_cache.json")
-    all_stores, names, name_votes = [], {}, {}
+    all_stores, names, name_votes, maker_votes = [], {}, {}, {}
     report = {}
 
     for chain in CHAINS:
@@ -78,10 +79,12 @@ def main() -> None:
 
             loc = geo.locate(st["address"], st["city"])
             geo.save()
-            for code, (name, _) in regular.items():
+            for code, (name, _, maker) in regular.items():
                 name_votes.setdefault(code, Counter())[name] += 1
+                if maker:
+                    maker_votes.setdefault(code, Counter())[maker] += 1
             write_json(out / "s" / f"{sid}.json", {
-                "p": {c: p for c, (_, p) in regular.items()},
+                "p": {c: p for c, (_, p, _m) in regular.items()},
                 "d": deals,
             })
             all_stores.append({
@@ -95,10 +98,21 @@ def main() -> None:
         report[chain["key"]] = {"ok": ok, "failed": fail}
 
     # The most common spelling of each product's name across all stores.
-    # [name, number of stores selling it] - the count helps rank search results.
+    # Product photos from Open Food Facts (looked up again once a week).
+    photos = images.load(ROOT / "pipeline" / "images_cache.json", list(name_votes))
+    # [name, number of stores selling it, maker, photo path] - the count helps rank search results.
     names = {
-        code: [votes.most_common(1)[0][0], sum(votes.values())] for code, votes in name_votes.items()
+        code: [
+            votes.most_common(1)[0][0],
+            sum(votes.values()),
+            maker_votes[code].most_common(1)[0][0] if code in maker_votes else "",
+            photos.get(code, ""),
+        ]
+        for code, votes in name_votes.items()
     }
+    with_maker = sum(1 for v in names.values() if v[2])
+    with_photo = sum(1 for v in names.values() if v[3])
+    print(f"makers: {with_maker}/{len(names)}, photos: {with_photo}/{len(names)}")
     write_json(out / "products.json", names)
     write_json(out / "stores.json", all_stores)
     write_json(out / "meta.json", {"built": now.strftime("%Y-%m-%d %H:%M"), "chains": report})
