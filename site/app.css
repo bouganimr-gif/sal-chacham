@@ -13,6 +13,7 @@
   --c-ramilevy: #2459c9;
   --c-tivtaam: #8a3fb8;
   --c-osherad: #d98a00;
+  --c-hazihinam: #0f8a8a;
 }
 
 * { box-sizing: border-box; }
@@ -164,6 +165,7 @@ main { padding-bottom: calc(90px + env(safe-area-inset-bottom)); }
 .dot.ramilevy { background: var(--c-ramilevy); }
 .dot.tivtaam { background: var(--c-tivtaam); }
 .dot.osherad { background: var(--c-osherad); }
+.dot.hazihinam { background: var(--c-hazihinam); }
 .dot.home { background: var(--ink); }
 
 .near { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
@@ -182,6 +184,7 @@ main { padding-bottom: calc(90px + env(safe-area-inset-bottom)); }
 .chain-tag.ramilevy { background: var(--c-ramilevy); }
 .chain-tag.tivtaam { background: var(--c-tivtaam); }
 .chain-tag.osherad { background: var(--c-osherad); }
+.chain-tag.hazihinam { background: var(--c-hazihinam); }
 .leaflet-popup-content { font-family: inherit; direction: rtl; text-align: right; }
 
 /* settings screen */

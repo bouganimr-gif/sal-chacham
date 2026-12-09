@@ -46,6 +46,47 @@ class Shufersal:
         return _open(self.opener, links[0]) if links else None
 
 
+class HaziHinam:
+    """shop.hazi-hinam.co.il/Prices: public pages listing today's files (t=1 prices, 2 promos, 3 stores)."""
+
+    BASE = "https://shop.hazi-hinam.co.il/Prices?p={page}&s=&f=&t={t}&d="
+    TYPES = {"stores": 3, "price": 1, "promo": 2}
+
+    def __init__(self) -> None:
+        self.opener = urllib.request.build_opener()
+        self.opener.addheaders = [("User-Agent", UA)]
+        self._cache: dict[int, list[str]] = {}
+
+    def _links(self, t: int) -> list[str]:
+        if t not in self._cache:
+            links: list[str] = []
+            for page in range(1, 30):
+                html_ = _open(self.opener, self.BASE.format(page=page, t=t)).decode("utf-8", "replace")
+                found = re.findall(r'href="(https://[^"]+/regulatories/[^"]+\.gz)"', html_)
+                if not found:
+                    break
+                links += found
+            self._cache[t] = links
+        return self._cache[t]
+
+    def _newest(self, links: list[str]) -> bytes | None:
+        # file names end with -YYYYMMDD-HHMMSS.gz
+        links = sorted(links, key=lambda l: l.rsplit("/", 1)[-1].rsplit("-", 2)[-2:], reverse=True)
+        return _open(self.opener, links[0]) if links else None
+
+    def stores_file(self) -> bytes:
+        data = self._newest([l for l in self._links(3) if "/Stores" in l])
+        if data is None:
+            raise RuntimeError("no Stores file")
+        return data
+
+    def store_file(self, kind: str, store_id: str) -> bytes | None:
+        prefix = {"price": "PriceFull", "promo": "PromoFull"}[kind]
+        pad = store_id.zfill(3)
+        return self._newest([l for l in self._links(self.TYPES[kind])
+                             if l.rsplit("/", 1)[-1].startswith(prefix) and f"-{pad}-" in l])
+
+
 class Cerberus:
     """url.publishedprices.co.il: public login (username, empty password), then a file list."""
 

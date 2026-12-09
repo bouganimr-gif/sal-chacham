@@ -20,7 +20,7 @@ sys.path.insert(0, str(Path(__file__).parent))
 import images  # noqa: E402
 import parse  # noqa: E402
 from geocode import Geocoder  # noqa: E402
-from sources import Cerberus, Shufersal  # noqa: E402
+from sources import Cerberus, HaziHinam, Shufersal  # noqa: E402
 
 ROOT = Path(__file__).resolve().parent.parent
 
@@ -29,6 +29,7 @@ CHAINS = [
     {"key": "ramilevy", "name": "רמי לוי", "make": lambda: Cerberus("RamiLevi")},
     {"key": "tivtaam", "name": "טיב טעם", "make": lambda: Cerberus("TivTaam")},
     {"key": "osherad", "name": "אושר עד", "make": lambda: Cerberus("osherad")},
+    {"key": "hazihinam", "name": "חצי חינם", "make": HaziHinam},
 ]
 
 
@@ -59,6 +60,8 @@ def main() -> None:
             print(f"!! {chain['name']}: cannot read stores: {e}")
             report[chain["key"]] = {"ok": 0, "failed": "all"}
             continue
+        # Produce-only outlets (fruit and vegetables are not compared yet).
+        area_stores = [s for s in area_stores if not s["name"].startswith("תוצרת חקלאית")]
         if args.limit:
             area_stores = area_stores[: args.limit]
         print(f"{chain['name']}: {len(area_stores)} stores in area")

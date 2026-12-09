@@ -18,6 +18,7 @@ BOX = (31.98, 32.16, 34.73, 34.87)  # lat_min, lat_max, lon_min, lon_max
 # Addresses written in the chains' files in a way the map service can't read.
 FIXES = {
     "גולדהמאיר  7": "גולדה מאיר 7",
+    "כישור 22, חולון, ישראל": "הכישור 22",   # Hatzi Hinam Holon; the street is "הכישור"
     "קינג גורג 8": "המלך ג'ורג' 8",
     "אסותא רמת החייל": "הברזל 20",
     "חולון הפלד 270": "הפלד",  # no house number in the file: street only
@@ -68,7 +69,7 @@ class Geocoder:
         clean = FIXES.get(address, address)
         clean = re.split(r"\sפינת\s|\sק\.", clean)[0]          # "X 130 פינת Y" -> "X 130"
         clean = re.sub(r"^(רח['.]?|רחוב)\s*", "", clean)        # "רח' דרויאנוב 5" -> "דרויאנוב 5"
-        for name in (city, "רמת גן", "חולון", "תל אביב", "בת ים", "גבעתיים"):
+        for name in (city, "רמת גן", "חולון", "תל אביב", "בת ים", "גבעתיים", "ישראל"):
             clean = clean.replace(name, " ")
         clean = re.sub(r"[\"',]", " ", clean)
         clean = re.sub(r"\s+", " ", clean).strip()
