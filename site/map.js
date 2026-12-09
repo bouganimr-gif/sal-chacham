@@ -117,7 +117,7 @@ const storeMarkers = new Map();
 
 async function loadStores() {
   if (app.stores.length) return app.stores;
-  const all = await fetch("data/stores.json").then((r) => r.json());
+  const all = await fetch("data/stores.json", FRESH).then((r) => r.json());
   app.stores = all.filter((s) => typeof s.lat === "number");
   return app.stores;
 }

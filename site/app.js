@@ -4,6 +4,8 @@
 const $ = (id) => document.getElementById(id);
 const STORAGE_KEY = "basket.v1";
 const MAX_HITS = 25;
+// Data files change every morning: always ask the server whether there is a newer copy.
+const FRESH = { cache: "no-cache" };
 
 /* ---------- saved list ---------- */
 // basket: [{ code, name, qty }]
@@ -90,8 +92,8 @@ function makerOf(code) {
 function loadProducts() {
   if (!loading) {
     loading = Promise.all([
-      fetch("data/products.json").then((r) => r.json()),
-      fetch("data/meta.json").then((r) => r.json()).catch(() => null),
+      fetch("data/products.json", FRESH).then((r) => r.json()),
+      fetch("data/meta.json", FRESH).then((r) => r.json()).catch(() => null),
     ]).then(([raw, meta]) => {
       products = new Map();
       for (const [code, v] of Object.entries(raw)) {

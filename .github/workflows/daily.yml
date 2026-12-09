@@ -55,6 +55,9 @@ jobs:
             git push
           fi
 
+      - name: גרסה חדשה לקבצי האתר (כדי שהטלפון לא יציג גרסה ישנה)
+        run: sed -i -E "s/(app\.css|app\.js|map\.js|settings\.js|results\.js)\"/\1?v=${GITHUB_RUN_ID}\"/g" site/index.html
+
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:

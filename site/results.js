@@ -5,7 +5,7 @@ const storeData = new Map(); // store id -> Promise<{p, d}>
 
 function loadStoreData(id) {
   if (!storeData.has(id)) {
-    storeData.set(id, fetch(`data/s/${id}.json`).then((r) => {
+    storeData.set(id, fetch(`data/s/${id}.json`, FRESH).then((r) => {
       if (!r.ok) throw new Error(id);
       return r.json();
     }));
