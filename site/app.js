@@ -101,7 +101,12 @@ function loadProducts() {
         products.set(code, { name, stores, maker, photo, norm: normalize(name) });
       }
       render(); // the list can now show photos and makers
-      if (meta) $("dataInfo").textContent = `שופרסל · רמי לוי · טיב טעם · אושר עד · חצי חינם · מחירים מ-${formatDate(meta.built)}`;
+      if (meta) {
+        // Only the chains whose files were downloaded this time.
+        const NAMES = { shufersal: "שופרסל", ramilevy: "רמי לוי", tivtaam: "טיב טעם", osherad: "אושר עד", hazihinam: "חצי חינם" };
+        const ok = Object.entries(meta.chains || {}).filter(([, r]) => r.ok > 0).map(([k]) => NAMES[k] || k);
+        $("dataInfo").textContent = `${ok.join(" · ")} · מחירים מ-${formatDate(meta.built)}`;
+      }
     });
   }
   return loading;
